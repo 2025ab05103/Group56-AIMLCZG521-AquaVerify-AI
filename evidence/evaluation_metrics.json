@@ -1,0 +1,33 @@
+{
+  "group": "Group 56",
+  "environment": {
+    "python_version": "3.11.3",
+    "platform": "Windows-10-10.0.26200-SP0"
+  },
+  "workload_metrics": {
+    "total_scenarios": 7,
+    "total_conversational_turns": 17,
+    "intent_classification_accuracy": 1.0,
+    "execution_status_contract_accuracy": 1.0,
+    "mean_turn_latency_ms": 48.34,
+    "median_turn_latency_ms": 38.79
+  },
+  "repeated_benchmark_25_runs_ms": {
+    "mean_ms": 55.59,
+    "stdev_ms": 38.3,
+    "p95_ms": 52.04,
+    "min_ms": 43.17,
+    "max_ms": 239.0
+  },
+  "database_final_snapshot": {
+    "total_samples": 7,
+    "status_breakdown": {
+      "FLAGGED_MISMATCH": 2,
+      "FLAGGED_OUT_OF_RANGE": 2,
+      "PENDING_LAB": 1,
+      "VALIDATED": 2
+    },
+    "pending_supervisor_reviews": 0,
+    "total_conversation_turns": 1
+  }
+}

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>AquaVerify AI — Group 56 | Freshwater Sampling &amp; Lab Validation Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand-block">
+      <span class="badge-group">BITS Pilani WILP · AIMLCZG521 · Group 56</span>
+      <h1>AquaVerify AI</h1>
+      <p class="subtitle">Context-Aware Freshwater Sampling &amp; Laboratory-Result Validation Assistant (Phase I)</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" id="refresh-btn" class="btn-secondary">Refresh Registry</button>
+      <button type="button" id="reset-seed-btn" class="btn-secondary">Reset Baseline Seed</button>
+    </div>
+  </header>
+
+  <main class="workspace-grid">
+    <!-- Left Column: Multi-Turn Conversational Assistant -->
+    <section class="panel chat-panel" aria-labelledby="chat-section-title">
+      <div class="panel-header">
+        <div>
+          <h2 id="chat-section-title">Conversational Validation Console</h2>
+          <p class="panel-caption">Multi-turn dialogue state, BIS IS 10500 / CPCB / APHA checks, and transparent execution statuses</p>
+        </div>
+        <div class="context-pill" id="active-context-pill" role="status" aria-live="polite">
+          Active Sample: None
+        </div>
+      </div>
+
+      <div class="preset-bar" aria-label="Quick scenario launchers">
+        <span class="preset-label">Quick Scenarios:</span>
+        <button type="button" class="chip-btn" data-prompt="Validate sample FW-2026-0101">UC-1: Valid Pass (0101)</button>
+        <button type="button" class="chip-btn" data-prompt="Validate sample FW-2026-0102">UC-2: Out-of-Range (0102)</button>
+        <button type="button" class="chip-btn" data-prompt="Validate sample FW-2026-0103">UC-3: Time/Station Mismatch (0103)</button>
+        <button type="button" class="chip-btn" data-prompt="I want to log a new lab result for FW-2026-0105">UC-4a: Multi-Turn Start (0105)</button>
+        <button type="button" class="chip-btn" data-prompt="Analyzed on 2026-11-12 11:30. pH is 9.2, DO is 3.4 mg/L, Nitrate is 54 mg/L">UC-4b: Multi-Turn Slot Fill</button>
+        <button type="button" class="chip-btn" data-prompt="Escalate it to QA supervisor due to industrial runoff suspicion and sync to external LIMS">UC-4c: Escalate + Simulated LIMS</button>
+        <button type="button" class="chip-btn" data-prompt="Run a batch validation audit for Cauvery Basin and explain BIS limit for Nitrate">UC-5: Batch Audit + Guideline</button>
+        <button type="button" class="chip-btn" data-prompt="Submit lab result for FW-9999-0000 analyzed on 2026-11-12 12:00 pH 7.2">Neg-1: Orphan Sample</button>
+      </div>
+
+      <div id="chat-log" class="chat-log scroller" role="log" aria-live="polite" aria-relevant="additions">
+        <article class="msg msg-assistant">
+          <div class="msg-meta">
+            <strong>AquaVerify AI</strong>
+            <span class="status-tag status-info">READY</span>
+          </div>
+          <pre class="msg-body">Welcome to AquaVerify AI (Group 56). Select a scenario chip above or ask me to register a field sample, enter laboratory results, validate timestamps/holding-times/parameters, escalate flagged samples for QA review, or retrieve BIS IS 10500 &amp; APHA standards.</pre>
+        </article>
+      </div>
+
+      <form id="chat-form" action="/api/v1/chat" method="POST" aria-labelledby="chat-section-title" novalidate>
+        <div class="session-row">
+          <div class="field-inline">
+            <label for="session-id-input">Session ID</label>
+            <input
+              type="text"
+              id="session-id-input"
+              name="session_id"
+              value="group56-demo-01"
+              required
+              minlength="2"
+              maxlength="80"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              enterkeyhint="next"
+            >
+          </div>
+          <button type="button" id="new-session-btn" class="btn-secondary btn-compact">New Session</button>
+        </div>
+
+        <div class="field">
+          <label for="chat-input">Conversational Query or Lab Entry <span aria-hidden="true">*</span></label>
+          <textarea
+            id="chat-input"
+            name="message"
+            rows="2"
+            required
+            minlength="1"
+            aria-describedby="chat-hint chat-error"
+            placeholder="e.g., Validate sample FW-2026-0102 or enter lab readings..."
+          ></textarea>
+          <div class="form-footer">
+            <span id="chat-hint" class="hint">Press Enter to send (Shift+Enter for new line).</span>
+            <span id="chat-error" class="error-msg" role="status" aria-live="polite"></span>
+          </div>
+        </div>
+
+        <div class="submit-row">
+          <button type="submit" id="send-btn" class="btn-primary">Send Message</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Right Column: Live SQLite Registry & Validation Telemetry -->
+    <section class="panel data-panel" aria-labelledby="registry-section-title">
+      <div class="panel-header">
+        <div>
+          <h2 id="registry-section-title">Freshwater Sample &amp; Validation Registry</h2>
+          <p class="panel-caption">Live SQLite chain-of-custody records, lab linkage, and QA review dispositions</p>
+        </div>
+      </div>
+
+      <div class="kpi-row" id="kpi-row">
+        <div class="kpi-card">
+          <span class="kpi-label">Total Samples</span>
+          <strong class="kpi-val" id="kpi-total">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Validated</span>
+          <strong class="kpi-val" id="kpi-validated">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Flagged</span>
+          <strong class="kpi-val" id="kpi-flagged">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Pending Approval</span>
+          <strong class="kpi-val" id="kpi-reviews">0</strong>
+        </div>
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="samples-table-caption" class="table-wrapper scroller">
+        <table id="samples-table">
+          <caption id="samples-table-caption">Freshwater field samples, stations, collection timestamps, and validation statuses</caption>
+          <thead>
+            <tr>
+              <th scope="col">Sample ID</th>
+              <th scope="col">Station</th>
+              <th scope="col">Collection Time</th>
+              <th scope="col">Preserved</th>
+              <th scope="col">Lab Linked</th>
+              <th scope="col">Validation Status</th>
+            </tr>
+          </thead>
+          <tbody id="samples-tbody">
+            <tr>
+              <th scope="row">Loading...</th>
+              <td>—</td>
+              <td>—</td>
+              <td>—</td>
+              <td>—</td>
+              <td>—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="review-box" aria-labelledby="review-queue-heading">
+        <h3 id="review-queue-heading">QA Supervisor Review Queue (PENDING_APPROVAL)</h3>
+        <ul id="review-list" class="review-list">
+          <li>No active review escalations queued yet.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" aria-label="Group 56 Team Ownership">
+    <strong>BITS Pilani WILP · Conversational AI (S1-26_AIMLCZG521) · Group 56 Team Ownership:</strong>
+    <span>1. MOHAN RAO D (2025AB05103, Coord. — SQLite &amp; Seed)</span> ·
+    <span>2. KRISHNAGOPAL RAJAGOPAL NAIR (2025AA05451 — Validation Engine)</span> ·
+    <span>3. PRANJAY GUPTA (2025AA05052 — Hybrid NLU, DST &amp; BM25)</span> ·
+    <span>4. KAPIL VERMA (2025AA05748 — FastAPI, Web UI, CLI &amp; Tests)</span>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

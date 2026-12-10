@@ -1,0 +1,18 @@
+BITS Pilani WILP | Conversational AI (S1-26_AIMLCZG521)
+Group 56 — Assignment 1 (Phase I) Microsoft Stream & GitHub Submission Links
+============================================================================
+
+Project Title : AquaVerify AI — Context-Aware Freshwater Sampling and Laboratory-Result Validation Assistant
+Coordinator   : MOHAN RAO D (2025AB05103 | 2025ab05103@wilp.bits-pilani.ac.in)
+
+Microsoft Stream Video URL (Institutional BITS Pilani Access Enabled):
+PENDING_MICROSOFT_STREAM_URL
+
+GitHub Repository URL (Tagged `assignment-1`):
+PENDING_GITHUB_REPO_URL
+
+Registered Group 56 Members & Video Demonstration Segments:
+  1. MOHAN RAO D (2025AB05103 | 2025ab05103@wilp.bits-pilani.ac.in) [Coordinator] — Video Segment: 00:00 - 04:15
+  2. KRISHNAGOPAL RAJAGOPAL NAIR (2025AA05451 | 2025aa05451@wilp.bits-pilani.ac.in) — Video Segment: 04:15 - 08:30
+  3. PRANJAY GUPTA (2025AA05052 | 2025aa05052@wilp.bits-pilani.ac.in) — Video Segment: 08:30 - 12:45
+  4. KAPIL VERMA (2025AA05748 | 2025aa05748@wilp.bits-pilani.ac.in) — Video Segment: 12:45 - 17:00
