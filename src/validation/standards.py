@@ -222,3 +222,20 @@ REGULATORY_GUIDELINE_CORPUS: List[Dict[str, str]] = [
         ),
     },
 ]
+
+
+def get_parameter_threshold_summary() -> Dict[str, Dict[str, Optional[float | str]]]:
+    """Returns BIS IS 10500 / CPCB bounds and APHA holding limits for all monitored parameters."""
+    return {
+        key: {
+            "display_name": spec.display_name,
+            "unit": spec.unit,
+            "acceptable_min": spec.acceptable_min,
+            "acceptable_max": spec.acceptable_max,
+            "permissible_max": spec.permissible_max,
+            "max_holding_hours_preserved": spec.max_holding_hours_preserved,
+            "max_holding_hours_unpreserved": spec.max_holding_hours_unpreserved,
+            "standard_citation": spec.standard_citation,
+        }
+        for key, spec in FRESHWATER_PARAMETER_SPECS.items()
+    }
