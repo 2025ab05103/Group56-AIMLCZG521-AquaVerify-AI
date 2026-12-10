@@ -9,7 +9,7 @@ Microsoft Stream Video URL (Institutional BITS Pilani Access Enabled):
 PENDING_MICROSOFT_STREAM_URL
 
 GitHub Repository URL (Tagged `assignment-1`):
-PENDING_GITHUB_REPO_URL
+https://github.com/2025ab05103/Group56-AIMLCZG521-AquaVerify-AI
 
 Registered Group 56 Members & Video Demonstration Segments:
   1. MOHAN RAO D (2025AB05103 | 2025ab05103@wilp.bits-pilani.ac.in) [Coordinator] — Video Segment: 00:00 - 04:15

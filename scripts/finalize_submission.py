@@ -30,12 +30,16 @@ def try_autofill_git_commits(meta: Dict[str, Any]) -> bool:
 
     updated = False
     for m in meta["members"]:
-        cid = str(m.get("commit_id", ""))
-        if not cid or cid.startswith("PENDING_"):
-            first_path = m["owned_package"].split(",")[0].strip()
+        found_sha = ""
+        # Match commit authored specifically by this member's WILP email, name, or reg_no in commit msg
+        for query_args in (
+            ["git", "log", "-n", "1", "--format=%h", f"--author={m['email']}"],
+            ["git", "log", "-n", "1", "--format=%h", f"--author={m['name']}"],
+            ["git", "log", "-n", "1", "--format=%h", f"--grep={m['reg_no']}"],
+        ):
             try:
                 res = subprocess.run(
-                    ["git", "log", "-n", "1", "--format=%h", "--", first_path],
+                    query_args,
                     cwd=str(PROJECT_ROOT),
                     capture_output=True,
                     text=True,
@@ -43,10 +47,14 @@ def try_autofill_git_commits(meta: Dict[str, Any]) -> bool:
                 )
                 sha = res.stdout.strip()
                 if sha:
-                    m["commit_id"] = sha
-                    updated = True
+                    found_sha = sha
+                    break
             except Exception:
                 pass
+
+        if found_sha and m.get("commit_id") != found_sha:
+            m["commit_id"] = found_sha
+            updated = True
     return updated
 
 
