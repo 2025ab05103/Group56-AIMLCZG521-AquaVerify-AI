@@ -86,3 +86,8 @@ class GuidelineBM25Retriever:
 
         scored.sort(key=lambda item: item["bm25_score"], reverse=True)
         return scored[:top_k]
+
+    def list_indexed_doc_ids(self) -> List[str]:
+        """Returns ordered regulatory standard document IDs indexed by Okapi BM25."""
+        return [doc["doc_id"] for doc in self.corpus]
+
