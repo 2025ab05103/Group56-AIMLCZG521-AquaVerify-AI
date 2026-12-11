@@ -87,8 +87,8 @@ def sync_contributions_md(meta: Dict[str, Any]) -> None:
 **Assessment**: Assignment 1 — Phase I: Conversational AI System Design and Core Implementation  
 **Group ID**: {meta['group_id']}  
 **Project Title**: {meta['project_title']}  
-**GitHub Repository (`{meta['repository_tag']}`)**: `{meta['github_repo_url']}`  
-**Microsoft Stream Video URL**: `{meta['stream_video_url']}`  
+**GitHub Repository (`{meta['repository_tag']}`)**: [{meta['github_repo_url']}]({meta['github_repo_url']})  
+**Microsoft Stream Video URL**: [{meta['stream_video_url']}]({meta['stream_video_url']})  
 
 ---
 
@@ -160,6 +160,18 @@ def main() -> None:
     sync_contributions_md(meta)
     sync_stream_link_txt(meta)
     build_reports()
+
+    # Clean up any leftover scratch PDFs once viewer lock is released
+    for extra_pdf in (
+        PROJECT_ROOT / "CONTRIBUTIONS.pdf",
+        PROJECT_ROOT / "report" / "Group_56_A1_PhaseI_Report_UPDATED.pdf",
+    ):
+        if extra_pdf.exists():
+            try:
+                extra_pdf.unlink()
+            except PermissionError:
+                pass
+
     print("Synchronized CONTRIBUTIONS.md, STREAM_LINK.txt, and report/Group_56_A1_PhaseI_Report.pdf.")
 
 

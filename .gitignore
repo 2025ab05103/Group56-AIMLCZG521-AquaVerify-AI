@@ -17,3 +17,10 @@ data/*.db-wal
 Thumbs.db
 .vscode/
 .idea/
+
+# Course assignment prompt handout & scratch PDFs (excluded from code repo)
+AIMLCZG521_CRB_Assignment_1_Phase_I.docx.pdf
+CONTRIBUTIONS.pdf
+report/Group_56_A1_PhaseI_Report_UPDATED.pdf
+
+

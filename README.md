@@ -35,10 +35,9 @@ Environmental water-quality monitoring programs routinely suffer from chain-of-c
 ├── run.py                                  # Unified launcher (FastAPI Web/REST server or --cli)
 ├── requirements.txt                        # Reproducible Python dependencies
 ├── .env.example                            # Safe placeholder environment variables (no secrets)
-├── submission_metadata.json                # Single source of truth for team, URLs & commit SHAs
-├── MANUAL_COMPLETION_STEPS_FOR_MOHAN.md    # Step-by-step coordinator deployment & upload checklist
+├── submission_metadata.json                # Centralized submission metadata (team, URLs & commit SHAs)
 ├── CONTRIBUTIONS.md                        # 4-member ownership matrix, challenges & signed declaration
-├── STREAM_LINK.txt                         # Microsoft Stream & GitHub tag checklist
+├── STREAM_LINK.txt                         # Microsoft Stream & GitHub tag submission links
 ├── src/
 │   ├── config.py                           # Environment settings loader [MOHAN RAO D - 2025AB05103]
 │   ├── database/                           # [MOHAN RAO D - 2025AB05103] SQLite WAL repository & seed data
@@ -58,16 +57,24 @@ Environmental water-quality monitoring programs routinely suffer from chain-of-c
 │       ├── routes.py
 │       ├── cli_client.py
 │       └── static/ (index.html, styles.css, app.js)
-├── tests/
-│   └── test_phase1_scenarios.py            # 12 automated pytest tests (UC-1..UC-6 + NEG-1..NEG-4 + API)
+├── tests/                                  # 24 automated pytest tests (12 end-to-end + 12 member unit tests)
+│   ├── test_phase1_scenarios.py
+│   ├── test_member1_database.py
+│   ├── test_member2_validation.py
+│   ├── test_member3_nlu_dialogue.py
+│   └── test_member4_api_ui.py
 ├── scripts/
 │   ├── generate_evidence.py                # Reproducible transcript & latency/accuracy benchmark generator
-│   └── build_report_pdf.py                 # Builds report/Group_56_A1_PhaseI_Report.pdf
-├── evidence/                               # Verified transcripts, pytest logs & benchmark JSON
-├── docs/                                   # Annotated architecture diagrams & Prayogshala/Stream guide
+│   ├── build_report_pdf.py                 # Builds report/Group_56_A1_PhaseI_Report.pdf
+│   └── finalize_submission.py              # Synchronizes metadata, declarations & final PDF report
+├── evidence/                               # Verified transcripts, 24-test pytest log & benchmark JSON
+├── docs/
+│   └── ARCHITECTURE_AND_DESIGN.md          # Annotated architecture diagrams, pipeline & design decisions
 └── report/
-    ├── Group_56_A1_PhaseI_Report.md        # Complete technical report source
-    └── Group_56_A1_PhaseI_Report.pdf       # Submission-ready Phase I Technical Report PDF
+    ├── Group_56_A1_PhaseI_Report.pdf       # Official Phase I Technical Report PDF
+    ├── fig1_architecture.png               # Annotated 4-layer architecture diagram
+    ├── fig2_pipeline.png                   # End-to-end conversational workflow diagram
+    └── prayogshala_screenshots/            # BITS Prayogshala verification screenshots
 ```
 
 ---
@@ -126,7 +133,7 @@ curl -X POST "http://127.0.0.1:8000/api/v1/chat" \
 ## 5. Running Automated Tests & Reproducing Evaluation Evidence
 
 ```bash
-# Run all 12 functional, multi-turn, negative, and API tests
+# Run all 24 functional, multi-turn, negative, API, and member module unit tests
 pytest -v
 
 # Regenerate all working transcripts and 25-run latency/accuracy benchmarks in evidence/

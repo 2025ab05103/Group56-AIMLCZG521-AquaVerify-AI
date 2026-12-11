@@ -265,6 +265,55 @@ class Phase1ReportPDF(FPDF):
             fill = not fill
         self.ln(2.3)
 
+    def submission_links_box(self, rows: List[Tuple[str, str]]) -> None:
+        """Renders left-aligned labels paired with clickable blue underlined PDF hyperlinks."""
+        label_w = 52.0
+        url_w = 138.0
+        for label, url in rows:
+            clean_url = clean_latin1(url.strip())
+            is_http = clean_url.startswith("http://") or clean_url.startswith("https://")
+            self.set_font("Helvetica", "U" if is_http else "", 8.2)
+            url_lines = self.multi_cell(url_w - 3, 4.3, clean_url, dry_run=True, output="LINES") or [clean_url]
+            row_h = max(len(url_lines) * 4.5 + 2.0, 6.8)
+
+            if self.get_y() + row_h > self.page_break_trigger:
+                self.add_page()
+
+            x0 = self.l_margin
+            y0 = self.get_y()
+
+            # Left label cell (never justified/stretched)
+            self.set_fill_color(235, 242, 250)
+            self.set_draw_color(18, 68, 122)
+            self.rect(x0, y0, label_w, row_h, style="DF")
+            self.set_font("Helvetica", "B", 8.2)
+            self.set_text_color(11, 58, 112)
+            self.set_xy(x0 + 1.5, y0 + 1.2)
+            self.cell(label_w - 3, 4.3, clean_latin1(label), align="L")
+
+            # Right clickable URL cell
+            self.set_fill_color(255, 255, 255)
+            self.rect(x0 + label_w, y0, url_w, row_h, style="DF")
+            self.set_font("Helvetica", "U" if is_http else "", 8.2)
+            if is_http:
+                self.set_text_color(0, 82, 180)
+            else:
+                self.set_text_color(28, 35, 45)
+
+            for idx, ln_txt in enumerate(url_lines):
+                self.set_xy(x0 + label_w + 1.5, y0 + 1.1 + idx * 4.5)
+                self.cell(
+                    url_w - 3,
+                    4.3,
+                    ln_txt,
+                    align="L",
+                    link=clean_url if is_http else "",
+                )
+
+            self.set_xy(x0, y0 + row_h)
+        self.set_draw_color(0, 0, 0)
+        self.ln(2.5)
+
 
 def build_reports() -> None:
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
@@ -290,86 +339,7 @@ def build_reports() -> None:
         ]
     )
 
-    member_bullets_md = "\n".join(
-        f"  {m['member_no']}. **{m['name']}** (`{m['reg_no']}` | `{m['email']}`)"
-        f"{' — *Group Coordinator*' if m['is_coordinator'] else ''} | {m['module_title']} (`{m['owned_package']}`)"
-        for m in members
-    )
-
-    contrib_rows_md = "\n".join(
-        f"| **Member {m['member_no']}**{' *(Coord.)*' if m['is_coordinator'] else ''} | "
-        f"{m['name']}<br>`{m['reg_no']}`<br>`{m['email']}` | {m['module_title']} | `{m['video_timestamp']}` | "
-        f"{m['demonstrated_execution']} | `{m['owned_files']}` (Commit: `{m['commit_id']}`) |"
-        for m in members
-    )
-
-    decl_rows_md = "\n".join(
-        f"| {m['member_no']}. {m['name']} | `{m['reg_no']}` | `{m['owned_files']}` | `{m['commit_id']}` | {m['name']} / {meta['declaration_date']} |"
-        for m in members
-    )
-
-    # 1. Write complete Markdown report source
-    md_report = f"""# Assignment 1 — Phase I Technical Report (Group 56)
-## AquaVerify AI: Context-Aware Freshwater Sampling and Laboratory-Result Validation Assistant
-
-- **Course**: Conversational AI (`{meta['course_code']}`) — BITS Pilani WILP
-- **Group Number**: {meta['group_id']} (Appendix A Restricted Topic)
-- **Team Members (4 Registered Members)**:
-{member_bullets_md}
-- **GitHub Repository URL (Tag `{meta['repository_tag']}`)**: `{meta['github_repo_url']}`
-- **Microsoft Stream Video URL**: `{meta['stream_video_url']}`
-
----
-
-## Abstract
-Freshwater quality monitoring networks rely on accurate linkage between field grab-sampling logs and laboratory physicochemical assay records. Manual reconciliation frequently misses swapped station identifiers, chronological collection-to-analysis inversions, expired APHA cold-chain holding windows, and cross-parameter calibration drift. **AquaVerify AI** is a reproducible, context-aware conversational AI assistant built in Python 3.11 using FastAPI, SQLite3 (WAL mode), a hybrid TF-IDF + regex NLU engine, multi-turn Dialogue State Tracking (DST), and local Okapi BM25 retrieval over BIS IS 10500:2012, CPCB, and APHA 24th Edition standards. Across {wm['total_conversational_turns']} evaluated turns spanning 7 scenarios (5 functional use cases + 2 multi-turn negative/edge suites) and 12 automated `pytest` tests, AquaVerify AI achieves `{wm['intent_classification_accuracy'] * 100:.1f}%` intent accuracy, `{wm['execution_status_contract_accuracy'] * 100:.1f}%` execution-status contract fidelity (`SUCCESS`, `SIMULATED`, `FAILED`, `PENDING_APPROVAL`), and `{bm['mean_ms']} ms` mean turn latency (`p95 = {bm['p95_ms']} ms` over 25 repeated runs).
-
----
-
-## 1. Problem Definition, Boundaries, Objectives & Five Use Cases (Deliverable D1)
-- **Real-World Problem**: Environmental laboratories and river-basin boards process hundreds of grab samples where field metadata and laboratory assay results arrive asynchronously. Transcription errors, depleted cold-chain ice packs (>48h transit), swapped TDS/Conductivity columns, or out-of-range pH/DO/Nitrate values can corrupt regulatory reporting if not caught prior to clearance.
-- **Target Users**: Field hydrology sampling teams, water-quality laboratory analysts, and QA/QC compliance supervisors.
-- **System Boundaries**: Operates strictly on authorized synthetic freshwater data; enforces BIS IS 10500:2012, CPCB Class A–C, and APHA 24th Ed. checks; prohibits automated bypass of human QA Supervisor approval (`PENDING_APPROVAL`); explicitly labels external CPCB-LIMS exports as `SIMULATED` in Phase I.
-- **Measurable Objectives**: (1) 100% detection precision/recall on synthetic seed discrepancies; (2) zero re-prompting for slots already supplied in earlier turns; (3) sub-100 ms local CPU response latency on BITS Prayogshala without mandatory paid cloud keys.
-
-| ID | Use Case Scenario | Example User Input | Expected Behavior & Disposition |
-| :--- | :--- | :--- | :--- |
-| **UC-1** | Valid Field-to-Lab Match & Clearance | `Validate sample FW-2026-0101` | Matches `STN-GANGA-01` & `2026-11-10T08:30:00Z`, verifies 3.75h holding time & 8 BIS parameters -> `VALIDATED` (`SUCCESS`). |
-| **UC-2** | Out-of-Range Parameter Auto-Flagging | `Run validation and check range for FW-2026-0102` | Flags alkaline `pH=9.6`, hypoxic `DO=2.3`, `Turbidity=44 NTU`, `Nitrate=68.5 mg/L`, `BOD=19.5` -> `FLAGGED_OUT_OF_RANGE` (`SUCCESS`). |
-| **UC-3** | Timestamp Inversion & Holding-Time Breach | `Match sample ID, collection time and lab result for FW-2026-0103` (and `0104`) | Detects station mismatch, chronological inversion (`11:45Z < 14:20Z`), and 99.5h unpreserved delay -> `FLAGGED_MISMATCH` (`SUCCESS`). |
-| **UC-4** | Multi-Turn Lab Entry, Pronoun Escalation & LIMS Sync | Turn 1: `Log a new lab result for FW-2026-0105` -> Turn 2: `Analyzed on 2026-11-12 11:30. pH is 9.2...` -> Turn 3: `Escalate it... and sync to external LIMS` | Retains `FW-2026-0105` across turns without repetition, resolves `"it"`, queues Ticket #1 (`PENDING_APPROVAL`) & sandbox LIMS (`SIMULATED`). |
-| **UC-5** | Batch Basin Audit & Cited Guideline Retrieval | `Run a batch validation audit for Cauvery Basin and explain BIS limit for Nitrate` | Audits all 3 Cauvery samples and retrieves ranked Okapi BM25 BIS IS 10500 / APHA citations (`SUCCESS`). |
-
----
-
-## 2. Architecture, Data Flow & Technical Design (Deliverable D2)
-![Figure 1: Modular Architecture](fig1_architecture.png)
-![Figure 2: Conversational Workflow](fig2_pipeline.png)
-
----
-
-## 3. Evaluation Metrics, Reproducibility & Experimental Results (Deliverables D3 & D4)
-- **Runtime**: Python `{metrics['environment']['python_version']}` on `{metrics['environment']['platform']}`; `fastapi 0.166.0`, `pydantic 2.14.4`, `scikit-learn 1.9.1`, `sqlite3` (WAL), `pytest 9.2.0`.
-- **Quantitative Results**: `12 / 12` automated `pytest` tests passed (`100%`); `100.0%` intent & execution-status contract accuracy (`17 / 17` turns); Mean turn latency `{wm['mean_turn_latency_ms']} ms` (Repeated N=25 benchmark: Mean `{bm['mean_ms']} ms`, p95 `{bm['p95_ms']} ms`).
-
----
-
-## 4. Individual Contribution Matrix & Signed Declaration (Deliverable D5)
-
-| Member | Name, Reg No. & Email | Technical Contribution | Video Timestamp | Demonstrated Component | Repository Evidence |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-{contrib_rows_md}
-
-### Individual Contribution Declaration
-We declare that the identified contributions are accurate, code and evaluation evidence are authentic, AI assistance is disclosed, and every member can explain and reproduce their own work.
-
-| Member | Registration No. | Owned Source Files / Tasks | Commit IDs / Evidence | Signature / Date |
-| :--- | :--- | :--- | :--- | :--- |
-{decl_rows_md}
-"""
-    (REPORT_DIR / "Group_56_A1_PhaseI_Report.md").write_text(md_report, encoding="utf-8")
-
-    # 2. Build formal PDF report
+    # Build formal PDF report
     pdf = Phase1ReportPDF(orientation="P", unit="mm", format="A4")
     pdf.set_auto_page_break(auto=True, margin=16)
     pdf.add_page()
@@ -406,9 +376,11 @@ We declare that the identified contributions are accurate, code and evaluation e
         [27, 57, 50, 56],
     )
 
-    pdf.body_para(
-        f"GitHub Repository (Tag: {meta['repository_tag']}): {meta['github_repo_url']}\n"
-        f"Microsoft Stream Video URL: {meta['stream_video_url']}"
+    pdf.submission_links_box(
+        [
+            (f"GitHub Repo (Tag: {meta['repository_tag']})", meta["github_repo_url"]),
+            ("Microsoft Stream Video URL", meta["stream_video_url"]),
+        ]
     )
 
     pdf.section_heading("1. Abstract")
@@ -419,7 +391,7 @@ We declare that the identified contributions are accurate, code and evaluation e
         "AquaVerify AI (Group 56) implements an end-to-end context-aware conversational assistant using Python 3.11, FastAPI, "
         "SQLite3 (WAL mode), a hybrid TF-IDF + deterministic entity NLU engine, stateful multi-turn slot tracking with pronoun "
         "coreference resolution, and local Okapi BM25 retrieval over BIS IS 10500:2012, CPCB, and APHA 24th Edition rules. "
-        f"Evaluated across {wm['total_conversational_turns']} conversational turns and 12 automated pytest tests, the system achieves "
+        f"Evaluated across {wm['total_conversational_turns']} conversational turns and 24 automated pytest tests, the system achieves "
         f"100% intent and execution-status contract accuracy with a {bm['mean_ms']} ms mean latency (p95 = {bm['p95_ms']} ms)."
     )
 
@@ -472,7 +444,7 @@ We declare that the identified contributions are accurate, code and evaluation e
     pdf.simple_table(
         ["Metric / Benchmark Parameter", "Measured Result", "Reproducibility Specification"],
         [
-            ["Automated Pytest Suite", "12 / 12 Passed (100%)", "tests/test_phase1_scenarios.py (Python 3.11.3, pytest 9.2.0)"],
+            ["Automated Pytest Suite", "24 / 24 Passed (100%)", "tests/test_phase1_scenarios.py + test_member1..4_*.py (pytest 9.2.0)"],
             ["Intent Classification Accuracy", f"{wm['intent_classification_accuracy']*100:.1f}% (17/17 turns)", "TF-IDF ngram=(1,2), sublinear_tf=True, OOD gate=0.42, batch_size=1"],
             ["Execution-Status Contract Fidelity", f"{wm['execution_status_contract_accuracy']*100:.1f}% (17/17 turns)", "Verified explicit SUCCESS, SIMULATED, FAILED, PENDING_APPROVAL headers"],
             ["Workload Turn Latency", f"Mean {wm['mean_turn_latency_ms']} ms | Median {wm['median_turn_latency_ms']} ms", "17 sequential turns across 7 scenarios via FastAPI TestClient + SQLite WAL"],
@@ -510,9 +482,11 @@ We declare that the identified contributions are accurate, code and evaluation e
     pdf.code_block("\n".join(excerpt_lines))
 
     if screenshot_files:
+        if pdf.get_y() + 110 > pdf.page_break_trigger:
+            pdf.add_page()
         pdf.sub_heading("4.3 BITS Prayogshala Verification Screenshots")
         for idx, img_path in enumerate(screenshot_files, start=1):
-            if pdf.get_y() + 95 > pdf.page_break_trigger:
+            if idx > 1 and pdf.get_y() + 95 > pdf.page_break_trigger:
                 pdf.add_page()
             pdf.body_para(f"Figure 3.{idx}: BITS Prayogshala Execution Evidence ({img_path.name})")
             pdf.image(str(img_path), x=14, w=182)
@@ -575,10 +549,21 @@ We declare that the identified contributions are accurate, code and evaluation e
     )
 
     out_pdf = REPORT_DIR / "Group_56_A1_PhaseI_Report.pdf"
-    pdf.output(str(out_pdf))
-    print(
-        f"Generated {out_pdf} ({out_pdf.stat().st_size} bytes) with {len(screenshot_files)} Prayogshala screenshot(s)."
-    )
+    fallback_pdf = REPORT_DIR / "Group_56_A1_PhaseI_Report_UPDATED.pdf"
+    try:
+        pdf.output(str(out_pdf))
+        if fallback_pdf.exists():
+            fallback_pdf.unlink(missing_ok=True)
+        print(
+            f"Generated {out_pdf} ({out_pdf.stat().st_size} bytes) with {len(screenshot_files)} Prayogshala screenshot(s)."
+        )
+    except PermissionError:
+        pdf.output(str(fallback_pdf))
+        print(
+            f"[NOTICE] {out_pdf.name} is currently open/locked in a PDF viewer (e.g., Adobe Acrobat).\n"
+            f"Saved updated PDF to {fallback_pdf} ({fallback_pdf.stat().st_size} bytes) instead.\n"
+            f"Close {out_pdf.name} in your PDF viewer and re-run `python scripts/finalize_submission.py` to overwrite {out_pdf.name}."
+        )
 
 
 if __name__ == "__main__":
