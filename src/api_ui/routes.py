@@ -174,3 +174,15 @@ def reset_synthetic_dataset(request: Request) -> Dict[str, Any]:
         "message": "Synthetic freshwater dataset reset to clean initial Phase I baseline.",
         "summary": db.get_dashboard_summary(),
     }
+
+@router.get("/audit-logs")
+def list_recent_audit_logs(request: Request, limit: int = 25) -> Dict[str, Any]:
+    """Returns recent immutable ActionExecutionStatus audit entries (Deliverable D4 verification)."""
+    db = request.app.state.db
+    capped = max(1, min(limit, 100))
+    with db.connection() as conn:
+        rows = conn.execute(
+            "SELECT * FROM action_audit_log ORDER BY audit_id DESC LIMIT ?",
+            (capped,),
+        ).fetchall()
+    return {"count": len(rows), "audit_logs": [dict(r) for r in rows]}
